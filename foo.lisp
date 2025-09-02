@@ -1,0 +1,33 @@
+(defpackage :foo
+  (:use :cl)
+  (:export :html))
+
+(in-package :foo)
+
+(defmacro html (contents &optional (stream nil))
+  (labels ((eval-form (form)
+	     (cond ((keywordp form)
+		    form)
+		   ((and (listp form) (keywordp (car form)))
+		    (get-tag-format-element form))
+		   (t
+		    `(list "~a" (list ,form)))))
+	   (format-keys (keys)
+	     (loop for item in keys
+		   if (keywordp item)
+		     collect (string-downcase (symbol-name item))
+		   else if (stringp item)
+			  collect (format nil "'~a'" item)
+		   else collect item))
+	   (seperate-form (form)
+	     (multiple-value-bind (keys body)
+		 (do ((current (cdr form) (cdr current))
+		      (collecting-key-value-p nil (keywordp (car current)))
+		      (keys nil (cons (eval-form (car current)) keys)))
+		     ((and (not (keywordp (car current)))
+			   (not collecting-key-value-p))
+		      (values (format-keys (reverse keys)) current)))
+	       `(list ,(string-downcase (symbol-name (car form))) (list ,@keys) ,@(mapcar #'eval-form body))))
+	   (get-tag-format-element (form)
+	     `(list "<~a~{ ~a=~?~}>~&~{~?~}~&</~0@*~a>~%" ,(seperate-form form))))
+    `(format ,stream "~?" ,@(cdr (eval-form contents)))))
