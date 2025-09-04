@@ -72,13 +72,15 @@
 (defun generate-html (post-name &optional stream)
   (with-open-file (source (format nil "src/posts/~a.txt" post-name))
     (html (:html (:head (:title (title-case post-name)))
-		 (:body (:div (read-contents source :html-newline-p t))
-			(:a :href "http://localhost:2001/posts" "back to post list")))
+	      (:body (:h1 (title-case post-name))
+		     (:p (:i "published " (format-date (get-post-date post-name) :include-tod nil)))
+		     (:div (read-contents source :html-newline-p t))
+		     (:a :href "http://localhost:2001/posts" "back to post list")))
 	  stream)))
 
 (defun generate-rss (&optional stream)
   (html (:channel (:title "Alex Gestwicki's Blog?")
-		  (:link "https://localhost:2001")
+		  (:link "http://localhost:2001")
 		  (:description "A server with fun times and good haves.")
 		  (apply #'concatenate 'string
 			 (loop for post-name in (get-post-list)
@@ -86,15 +88,17 @@
 	stream))
 
 (defun generate-post-list (&optional stream)
-  (html (:html
-	 (:head
-	  (:title "Alex G's Server")
-	  (:body (apply #'concatenate 'string
-			(loop for post-name in (get-post-list)
-			      collect (html (:a :href (format nil "posts?name=~a" post-name)
-						(format nil "~a (~a)" (title-case post-name)
-							(format-date (get-post-date post-name)
-								     :include-tod nil)))))))))
+  (html (:html (:head (:title "Alex G's Server"))
+	    (:body (:h1 "Alex G's Server")
+		   (:p "These are his available posts:")
+		   (apply #'concatenate 'string
+			  (loop for post-name in (get-post-list)
+				collect (html (:a :href (format nil "posts?name=~a" post-name)
+						  (format nil "~a (~a)" (title-case post-name)
+							  (format-date (get-post-date post-name)
+								       :include-tod nil))))
+				collect (html (:br))))
+		   (:a :href "http://localhost:2001/rss" "RSS feed")))
 	stream))
 
 (defun posts (request entity)
