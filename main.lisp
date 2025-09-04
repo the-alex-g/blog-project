@@ -31,14 +31,16 @@
 		 (:litag :name "pubDate" (get-current-date)))
 	  stream)))
 
-(defun read-contents (file-stream)
+(defun read-contents (file-stream &key html-newline-p)
   (apply #'concatenate 'string (loop for line = (read-line file-stream nil)
-				     while line collect (format nil "~a~%" line))))
+				     while line collect (format nil "~:[~a~%~;<br>~]"
+								(and html-newline-p (string= line ""))
+								line))))
 
 (defun generate-html (post-name stream)
   (with-open-file (source (format nil "src/posts/~a.txt" post-name))
     (html (:html (:head (:title (title-case post-name)))
-		 (:body (:div (read-contents source))
+		 (:body (:div (read-contents source :html-newline-p t))
 			(:a :href "http://localhost:2001/posts" "back to post list")))
 	  stream)))
 
