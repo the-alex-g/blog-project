@@ -42,26 +42,16 @@
 			else
 			  collect arg into key-args
 			finally (return key-args))))
-    (if args
-	`(let ((,storage (make-hash-table :test #'equal)))
-	   (defun ,function-name ,args
-	     (when (member ',function-name *outdated-memos*)
-	       (format t "memos for ~a outdated, clearing cache~%" ',function-name)
-	       (setf ,storage (make-hash-table :test #'equal))
-	       (setf *outdated-memos* (remove ',function-name *outdated-memos*)))
-	     (or (gethash (list ,@key-args) ,storage)
-		 (setf (gethash (list ,@key-args) ,storage)
-		       (progn (format t "calculating new value for ~a~%" ',function-name)
-			      ,@body)))))
-	`(let (,storage)
-	   (defun ,function-name ()
-	     (when (member ',function-name *outdated-memos*)
-	       (format t "memos for ~a outdated, clearing cache~%" ',function-name)
-	       (setf ,storage nil)
-	       (setf *outdated-memos* (remove ',function-name *outdated-memos*)))
-	     (or ,storage (setf ,storage
-				(progn (format t "calculating new value for ~a~%" ',function-name)
-				       ,@body))))))))
+    `(let ((,storage ,(when args '(make-hash-table :test #'equal))))
+       (defun ,function-name ,args
+	 (when (member ',function-name *outdated-memos*)
+	   (format t "memos for ~a outdated, clearing cache~%" ',function-name)
+	   (setf ,storage ,(when args '(make-hash-table :test #'equal)))
+	   (setf *outdated-memos* (remove ',function-name *outdated-memos*)))
+	 (or ,(if args `(gethash (list ,@key-args) ,storage) storage)
+	     (setf ,(if args `(gethash (list ,@key-args) ,storage) storage)
+		   (progn (format t "calculating new value for ~a~%" ',function-name)
+			  ,@body)))))))
 
 (defun make-memos-outdated (&rest function-names)
   (setf *outdated-memos* (append function-names *outdated-memos*)))
